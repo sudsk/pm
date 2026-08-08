@@ -61,7 +61,8 @@ write a short, friendly reply describing what you did or answering their questio
 # In-memory conversation history, keyed by session token. Not persisted across
 # restarts - consistent with app.auth's existing in-memory session store, and
 # conversation history isn't something AGENTS.md requires surviving a restart
-# (only the board itself does).
+# (only the board itself does). Same unbounded-growth trade-off as
+# app.auth.active_sessions: entries only go away via explicit logout.
 conversation_history: dict[str, list[dict[str, str]]] = {}
 
 

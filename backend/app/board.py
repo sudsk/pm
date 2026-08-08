@@ -16,7 +16,11 @@ def get_current_board(
     _session_token: str = Depends(require_session),
 ) -> Board:
     user = session.exec(select(User).where(User.username == USERNAME)).first()
+    if user is None:
+        raise HTTPException(status_code=500, detail="No user configured")
     board = session.exec(select(Board).where(Board.user_id == user.id)).first()
+    if board is None:
+        raise HTTPException(status_code=500, detail="No board configured for user")
     return board
 
 
@@ -168,7 +172,6 @@ def apply_move_card(
     card.column_id = target_column.id
     card.updated_at = datetime.now(timezone.utc)
     session.add(card)
-    session.commit()
 
     _reorder_column(session, target_ids)
     if target_column.id != source_column_id:

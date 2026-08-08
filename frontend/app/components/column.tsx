@@ -7,6 +7,44 @@ import { columnDroppableId } from "@/lib/dnd";
 import { CardData, ColumnData } from "@/lib/types";
 import { KanbanCard } from "./kanban-card";
 
+interface ColumnTitleProps {
+  columnId: string;
+  title: string;
+  onRename: (columnId: string, title: string) => void;
+}
+
+function ColumnTitle({ columnId, title: initialTitle, onRename }: ColumnTitleProps) {
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [title, setTitle] = useState(initialTitle);
+
+  function commitRename() {
+    onRename(columnId, title.trim() || initialTitle);
+    setIsRenaming(false);
+  }
+
+  if (isRenaming) {
+    return (
+      <input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onBlur={commitRename}
+        onKeyDown={(e) => e.key === "Enter" && commitRename()}
+        className="mb-3 w-full rounded border border-[#209dd7] px-2 py-1 text-sm font-semibold"
+        autoFocus
+      />
+    );
+  }
+
+  return (
+    <h2
+      onClick={() => setIsRenaming(true)}
+      className="mb-3 cursor-text text-sm font-semibold text-[#032147]"
+    >
+      {initialTitle}
+    </h2>
+  );
+}
+
 interface Props {
   column: ColumnData;
   cards: CardData[];
@@ -24,14 +62,7 @@ export function Column({
   onEditCard,
   onDeleteCard,
 }: Props) {
-  const [isRenaming, setIsRenaming] = useState(false);
-  const [title, setTitle] = useState(column.title);
   const { setNodeRef, isOver } = useDroppable({ id: columnDroppableId(column.id) });
-
-  function commitRename() {
-    onRename(column.id, title.trim() || column.title);
-    setIsRenaming(false);
-  }
 
   return (
     <div
@@ -41,29 +72,20 @@ export function Column({
         isOver ? "ring-2 ring-[#ecad0a]" : ""
       }`}
     >
-      {isRenaming ? (
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={commitRename}
-          onKeyDown={(e) => e.key === "Enter" && commitRename()}
-          className="mb-3 w-full rounded border border-[#209dd7] px-2 py-1 text-sm font-semibold"
-          autoFocus
-        />
-      ) : (
-        <h2
-          onClick={() => setIsRenaming(true)}
-          className="mb-3 cursor-text text-sm font-semibold text-[#032147]"
-        >
-          {column.title}
-        </h2>
-      )}
+      {/* Remount (dropping any in-progress rename) if the title changes
+          underneath us, e.g. an AI chat rename_column action - see
+          frontend/AGENTS.md. Scoped to just this title UI so it doesn't
+          also reset in-progress card edits below. */}
+      <ColumnTitle key={column.title} columnId={column.id} title={column.title} onRename={onRename} />
 
       <SortableContext items={column.cardIds} strategy={verticalListSortingStrategy}>
         <div className="flex flex-1 flex-col gap-2">
           {cards.map((card) => (
             <KanbanCard
-              key={card.id}
+              // Remount (resetting any in-progress edit) if this card's
+              // content changes underneath us, e.g. the AI chat sidebar
+              // editing it concurrently - see frontend/AGENTS.md.
+              key={`${card.id}:${card.title}:${card.description}`}
               card={card}
               onEdit={onEditCard}
               onDelete={onDeleteCard}

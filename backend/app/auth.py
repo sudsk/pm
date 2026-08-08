@@ -6,6 +6,11 @@ SESSION_COOKIE = "session"
 USERNAME = "user"
 PASSWORD = "password"
 
+# In-memory, not persisted or bounded - tokens accumulate for the life of the
+# process unless a client explicitly logs out (POST /api/logout). Acceptable
+# for this MVP's local, single-hardcoded-user scope; revisit with a TTL or
+# max-size eviction if this ever moves beyond that (app.chat.conversation_history
+# has the identical trade-off, for the same reason).
 active_sessions: set[str] = set()
 
 

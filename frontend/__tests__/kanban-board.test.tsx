@@ -145,6 +145,36 @@ describe("KanbanBoard", () => {
     await waitFor(() => expect(screen.queryByText("First task")).toBeNull());
   });
 
+  test("drops out of card edit mode instead of clobbering a concurrent chat-driven update", async () => {
+    const user = userEvent.setup();
+    const board = makeBoard();
+    const afterChatEdit: BoardData = {
+      ...board,
+      cards: { "10": { id: "10", title: "Renamed by AI", description: "Do it" } },
+    };
+    mockFetch({
+      "GET /api/board": () => jsonResponse(board),
+      "POST /api/chat": () =>
+        jsonResponse({ reply: "Renamed it for you.", board: afterChatEdit }),
+    });
+    render(<KanbanBoard />);
+
+    // Open the card for editing.
+    await user.click(await screen.findByText("First task"));
+    expect(screen.getByDisplayValue("First task")).toBeDefined();
+
+    // Concurrent update arrives via the chat sidebar while the card is still
+    // open for editing.
+    await user.type(screen.getByPlaceholderText("Ask the assistant..."), "rename it");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByText("Renamed it for you.");
+
+    // The edit box must be gone (not silently overwritten on a later Save) -
+    // the card shows the new title in view mode instead.
+    expect(screen.queryByDisplayValue("First task")).toBeNull();
+    expect(await screen.findByText("Renamed by AI")).toBeDefined();
+  });
+
   test("shows an inline error banner when a mutation fails", async () => {
     const user = userEvent.setup();
     const board = makeBoard();

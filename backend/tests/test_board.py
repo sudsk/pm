@@ -1,8 +1,11 @@
 from datetime import datetime, timezone
 
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlalchemy.pool import StaticPool
+from sqlmodel import Session, SQLModel, create_engine
 
+from app.auth import SESSION_COOKIE, create_session
+from app.db import get_session
 from app.main import app
 from app.models import Board, BoardColumn, Card, User
 
@@ -10,6 +13,31 @@ from app.models import Board, BoardColumn, Card, User
 def test_get_board_requires_auth():
     response = TestClient(app).get("/api/board")
     assert response.status_code == 401
+
+
+def test_get_board_500s_cleanly_when_no_user_is_seeded():
+    # A valid session but a database with no seeded user/board (e.g.
+    # init_db() hasn't run against this DATABASE_URL yet) must not crash
+    # with an unhandled AttributeError - it should 500 cleanly instead.
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    SQLModel.metadata.create_all(engine)
+
+    def get_session_override():
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = get_session_override
+    token = create_session()
+
+    try:
+        test_client = TestClient(app, raise_server_exceptions=False)
+        test_client.cookies.set(SESSION_COOKIE, token)
+        response = test_client.get("/api/board")
+        assert response.status_code == 500
+    finally:
+        app.dependency_overrides.clear()
 
 
 def test_get_board_returns_seeded_columns(client):
