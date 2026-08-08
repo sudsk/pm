@@ -33,6 +33,10 @@ Run everything from the project root unless noted.
 
 Docker/Docker Desktop must be installed and running for the start/stop scripts.
 
+## CI
+
+`.github/workflows/ci.yml` runs on every push: `backend` (`uv sync --locked && uv run pytest`), `frontend` (`npm ci`, lint, test, build), and `docker` (builds the root `Dockerfile`, gated on the other two jobs passing first). No secrets are configured — the AI connectivity test (`backend/tests/test_ai.py`) is `skipif`-guarded on `OPENROUTER_API_KEY` and just skips in CI. Keep action versions current when touching this file (checked live against each action's actual releases when written, not assumed from training data — versions drift).
+
 ## Architecture
 
 - `backend/app/main.py` — the FastAPI app: `GET /api/hello`, `POST /api/login`, `POST /api/logout`, `GET /api/me`, plus the board router (`app/board.py`) mounted via `include_router`. Runs `app.db.init_db()` in a `lifespan` startup hook (creates tables + seeds the default user/board if missing). A `StaticFiles` mount serves `backend/app/static/` at `/`.
