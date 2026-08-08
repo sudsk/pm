@@ -1,0 +1,68 @@
+{
+  "tables": {
+    "users": {
+      "description": "A person who can sign in. MVP has exactly one row, seeded with the hardcoded 'user' account, but the table is not otherwise MVP-specific.",
+      "columns": {
+        "id": { "type": "integer", "primary_key": true },
+        "username": { "type": "text", "nullable": false, "unique": true },
+        "password_hash": { "type": "text", "nullable": false },
+        "created_at": { "type": "datetime", "nullable": false }
+      }
+    },
+    "boards": {
+      "description": "One Kanban board. MVP allows exactly one board per user.",
+      "columns": {
+        "id": { "type": "integer", "primary_key": true },
+        "user_id": {
+          "type": "integer",
+          "nullable": false,
+          "references": "users.id",
+          "on_delete": "cascade",
+          "unique": true,
+          "note": "Unique for MVP's one-board-per-user rule. Dropping this uniqueness is the entire migration needed to support multiple boards per user later."
+        },
+        "created_at": { "type": "datetime", "nullable": false }
+      }
+    },
+    "columns": {
+      "description": "A Kanban column within a board. MVP columns are fixed in number but renamable.",
+      "columns": {
+        "id": { "type": "integer", "primary_key": true },
+        "board_id": {
+          "type": "integer",
+          "nullable": false,
+          "references": "boards.id",
+          "on_delete": "cascade"
+        },
+        "title": { "type": "text", "nullable": false },
+        "position": {
+          "type": "integer",
+          "nullable": false,
+          "note": "0-based order of this column within its board, left to right."
+        },
+        "created_at": { "type": "datetime", "nullable": false }
+      }
+    },
+    "cards": {
+      "description": "A card within a column.",
+      "columns": {
+        "id": { "type": "integer", "primary_key": true },
+        "column_id": {
+          "type": "integer",
+          "nullable": false,
+          "references": "columns.id",
+          "on_delete": "cascade"
+        },
+        "title": { "type": "text", "nullable": false },
+        "description": { "type": "text", "nullable": false, "default": "" },
+        "position": {
+          "type": "integer",
+          "nullable": false,
+          "note": "0-based order of this card within its column, top to bottom."
+        },
+        "created_at": { "type": "datetime", "nullable": false },
+        "updated_at": { "type": "datetime", "nullable": false }
+      }
+    }
+  }
+}
