@@ -212,3 +212,14 @@ Success criteria: met. Screenshots confirm the full round trip visually as well 
 **Follow-up (2026-08-08, user-requested):** the AI's replies sometimes include markdown (bold, lists, italics) that was rendering as literal `**`/`-` characters in the plain-text chat bubbles. Fixed by rendering message content through `react-markdown` (`frontend/app/components/chat-sidebar.tsx`) instead of raw text — chosen over a hand-rolled regex parser since it's the standard, actively-maintained choice for this and doesn't use `dangerouslySetInnerHTML` (renders to React elements, so no XSS exposure from AI-generated text). Verified live: asked the assistant for a bulleted, bold-column-name board summary and confirmed `<strong>` tags render as actual bold text, not literal asterisks.
 
 This completes all 10 parts of the plan.
+
+---
+
+## Post-plan work (2026-08-08)
+
+Work done after the original 10 parts signed off, logged here per `CLAUDE.md`'s record-keeping convention rather than as new numbered parts.
+
+- **Git repository.** Repo had never been initialized. Ran `git init`, added a root `.gitignore` (`.env`, `__pycache__/`, `*.pyc`, `.venv/`, `node_modules/`, `.claude/settings.local.json`), initial commit `b9c2d93`, pushed to `https://github.com/sudsk/pm.git` on `master`.
+- **Full-codebase code review.** No meaningful diff existed to review incrementally, so a whole-repo review was run instead; findings and fixes recorded in `docs/CODE_REVIEW.md` (6 real issues fixed, 1 false positive rejected and documented). Fix commit `d8e4ffe`.
+- **GitHub Actions CI.** Added `.github/workflows/ci.yml` (backend pytest, frontend lint/test/build, Docker image build gated on both). First run failed because `astral-sh/setup-uv@v9` doesn't exist as a floating tag (only exact `vX.Y.Z` tags do, per direct GitHub API check) — fixed by pinning to `@v9.0.0`. Commits `8b31578`, `e348e79`.
+- **Root `README.md`.** Minimal user-facing quick-start (title, CI badge, `scripts/start.sh`/`start.ps1` usage, login credentials, `.env` setup, stack summary, links to the rest of the docs). Commit `591d9b9`.
